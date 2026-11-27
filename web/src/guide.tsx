@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 // 使用指南：常用事项的简要步骤。带截图的完整手册在飞书 CLAIN 知识库「七、正则使用手册」，正文源文件在 docs/manual/。
 // 改动成员可见的流程时，同一个 PR 里更新这里的条目和 docs/manual 对应手册，见 docs/user-guide-maintenance.md。
-export const GUIDE_REVIEWED = '2026-11-26';
+export const GUIDE_REVIEWED = '2026-11-27';
 const WIKI = 'https://ucnbt9604qtb.feishu.cn/wiki/';
 export const MANUAL_HOME = `${WIKI}H1vgwKjqMixhUZkSSSAc0y8unEf`;
 // 按角色分册的完整手册：[书名, 适合谁、讲什么, 知识库节点]
@@ -59,7 +59,8 @@ export const GUIDE_TOPICS: Topic[] = [
   { id: 'spend', more: ['member', 'topic', 'finance'], title: '提交支出、备用金或资源申请', who: '项目成员及相关经办', entries: [['/requests', '支出申请'], ['/petty', '备用金管理'], ['/resource', '资源申领']],
     steps: ['先确认自己在对应课题或研究单元的有效成员名单中。',
       '支出从对应年度可用的预算行发起，阅读页面给出的可用额度、办理条件及不可提交原因。',
-      '提交后在「我的事项」或对应申请页跟进状态。备用金和资源申领使用各自入口，不能用代币余额代替预算。'],
+      '提交后在「我的事项」或对应申请页跟进状态。备用金和资源申领使用各自入口，不能用代币余额代替预算。',
+      '资源申领页提示「暂无资源计划」时，说明预算里没有可选的接口额度或资产计划，页面会写明原因并列出该联系的负责人；计划随预算编制，新成员加入名单后不会自动增加。'],
     note: '看到课题上限不代表经费已下达或本人可直接支出。实际币不是人民币，也不是经费卡余额。没有可用预算行时请联系负责人或财务，不要重复提交。' },
   { id: 'attendance', more: ['member', 'hr'], title: '签到、请假与训练课程', who: '所有参与活动的成员', entry: ['/', '我的事项'],
     steps: ['在个人首页使用「签到」「请假」等入口，选择实际参加的会议或活动。',

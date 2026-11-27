@@ -64,7 +64,22 @@ export function ResourcePage({ me }: { me: Me }) {
   const eligible = canPublic(me.kind);
   const lineOpts = (kind: 'api' | 'asset') => plans.filter((p) => p.kind === kind && (p.project_kind !== 'public' || eligible)).map((p): [string, string] =>
     [p.id, `${p.project_code} ${p.purpose} · ${p.resource_name}，计划 ${qty(p.plan_qty, p.unit)}，剩余 ${qty(rest(p), p.unit)}`]);
-  const none = (kind: 'api' | 'asset') => (lineOpts(kind).length ? '' : `本年度预算中暂无${KIND[kind]}的资源计划，暂不能提交申请。如需使用，请研究单元负责人在年度预算中补充；年中追加的，由财务岗在复盘时调整。`);
+  // 没有可选计划时，按缺的原因说清楚，并点出该找谁（#158）：资源计划随预算编制，新成员加入名单后不会自动多出计划
+  const blockedPublic = (kind: 'api' | 'asset') => plans.some((p) => p.kind === kind && p.project_kind === 'public');
+  const noneHead = (kind: 'api' | 'asset') => (blockedPublic(kind) ? `中心公共开支里的${KIND[kind]}计划仅面向博士后、博士、硕士和研究助理，你当前身份不在此列` : `本年度预算中暂无${KIND[kind]}的资源计划`);
+  const myScope = data.projects.filter((p) => p.active && (p.member || p.mine));
+  const noneTail = (() => {
+    const name = (p: Project) => `${p.code} ${p.name}`;
+    const asOwner = myScope.filter((p) => p.mine);
+    const leaders = [...new Set(myScope.filter((p) => !p.mine).flatMap((p) => [p.owner_name, p.layer === 'paper' ? data.projects.find((t) => t.id === p.parent_id)?.owner_name : null])
+      .filter((n): n is string => !!n && n !== me.name))];
+    const ask = leaders.length ? `请联系${leaders.join('、')}` : '请联系所在课题或研究单元的负责人';
+    const who = asOwner.length ? `你是${asOwner.map(name).join('、')}的负责人，可在年度预算中补充资源计划。`
+      : myScope.length ? `你所在的${myScope.map(name).join('、')}目前没有可用的计划，${ask}在年度预算中补充。`
+        : '你目前不在任何课题或研究单元的名单内：请先联系想加入的研究单元负责人把你加进名单（可在「双选」页查看），再请其在年度预算中补充。';
+    return `${who}资源计划随预算编制，成员加入名单后不会自动增加；年中追加的，由财务岗在复盘时调整。`;
+  })();
+  const none = (kind: 'api' | 'asset') => (lineOpts(kind).length ? '' : `${noneHead(kind)}，暂不能提交申请。${noneTail}`);
   // 研究单元都用课题的钱：选课题的预算行，申请记在本人所在的研究单元名下，由该研究单元的负责人批示
   // 只列挂在可选预算行所属课题下的研究单元，名称后注明课题，方便与所选预算行对上（#63）
   const lineTopics = new Set(plans.map((x) => x.project_id));
@@ -103,7 +118,13 @@ export function ResourcePage({ me }: { me: Me }) {
         {/* 没有可选的资源计划时不打开表单，入口处说明缺什么（#119） */}
         <div className="acts"><button disabled={!lineOpts('api').length} title={none('api') || undefined} onClick={() => setAct(reqAct('api'))}>申请接口额度</button>
           <button className="ghost" disabled={!lineOpts('asset').length} title={none('asset') || undefined} onClick={() => setAct(reqAct('asset'))}>申领资产</button></div></div>
-      {(() => { const miss = (['api', 'asset'] as const).filter((k) => !lineOpts(k).length).map((k) => KIND[k]); return miss.length > 0 && <div className="msg warn" role="status">本年度预算中暂无{miss.join('和')}的资源计划，暂不能提交{miss.length === 2 ? '资源' : ''}申请。如需使用，请研究单元负责人在年度预算中补充；年中追加的，由财务岗在复盘时调整。</div>; })()}
+      {(() => {
+        const miss = (['api', 'asset'] as const).filter((k) => !lineOpts(k).length);
+        if (!miss.length) return null;
+        const plain = miss.filter((k) => !blockedPublic(k)).map((k) => KIND[k]);
+        const heads = [...(plain.length ? [`本年度预算中暂无${plain.join('和')}的资源计划`] : []), ...miss.filter(blockedPublic).map(noneHead)].join('；');
+        return <div className="msg warn" role="status">{heads}，暂不能提交{miss.length === 2 ? '资源' : ''}申请。{noneTail}</div>;
+      })()}
       <div className="tiles">
         <Tile k="名下接口" v={mine.filter((a) => a.kind === 'api').length} f="正在生效的额度" />
         <Tile k="名下资产" v={mine.filter((a) => a.kind === 'asset').length} f="本人名下的设备和耗材" />
